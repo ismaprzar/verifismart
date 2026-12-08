@@ -1,1 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VerifiSmart Naucalpan</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Asistente Ciudadano de Verificación Vehicular — Naucalpan</h1>
 
+    <form id="form-verifismart" class="panel">
+      <div class="field">
+        <label for="digito">Último dígito de tu placa:</label>
+        <select id="digito">
+          <option value="5" selected>5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="9">9</option>
+          <option value="0">0</option>
+        </select>
+      </div>
+
+      <div class="field checkbox-field">
+        <input id="cierre" type="checkbox" />
+        <label for="cierre">¿Estás en los últimos 10 días de tu bimestre?</label>
+      </div>
+
+      <div class="field">
+        <label for="origen">Punto de partida:</label>
+        <select id="origen">
+          <option value="referencia" selected>Centro de Naucalpan (referencia)</option>
+          <option value="manual">Ingresar mis coordenadas</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="lat">Latitud:</label>
+          <input id="lat" type="number" step="any" value="19.4785" disabled />
+        </div>
+        <div class="field">
+          <label for="lon">Longitud:</label>
+          <input id="lon" type="number" step="any" value="-99.2396" disabled />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Modalidad:</label>
+        <div class="radio-group">
+          <label><input type="radio" name="modalidad" value="Con Cita" checked /> Con Cita</label>
+          <label><input type="radio" name="modalidad" value="Sin Cita" /> Sin Cita</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="hora">Hora de llegada: <strong id="hora-valor">13:00</strong></label>
+        <input id="hora" type="range" min="8" max="18" value="13" />
+      </div>
+
+      <div class="field">
+        <label for="centro">Verificentro destino:</label>
+        <select id="centro"></select>
+      </div>
+    </form>
+
+    <section id="resultados" class="panel"></section>
+
+    <section class="panel">
+      <h3>Ubicación de los verificentros</h3>
+      <div id="mapa"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
