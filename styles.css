@@ -1,1 +1,30 @@
-
+* { box-sizing: border-box; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 20px;
+  background: #f5f7fa;
+  color: #111;
+}
+.container { max-width: 860px; margin: 0 auto; }
+.panel {
+  background: #fff;
+  padding: 18px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.field { margin-bottom: 14px; }
+.field label { display: block; margin-bottom: 6px; font-weight: 600; }
+.checkbox-field { display: flex; align-items: center; gap: 8px; }
+.checkbox-field label { margin: 0; font-weight: 500; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.radio-group { display: flex; gap: 18px; }
+.radio-group label { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+select, input[type="number"], input[type="range"] { width: 100%; padding: 8px; }
+input[type="range"] { padding: 0; }
+.caja { padding: 10px 14px; margin: 8px 0; border-radius: 4px; border-left: 6px solid; }
+.espera-num { font-size: 34px; font-weight: bold; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+#mapa { height: 420px; width: 100%; border-radius: 6px; }
