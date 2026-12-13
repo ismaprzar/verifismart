@@ -389,3 +389,37 @@ tr:last-child td {
   border-radius: 8px;
   z-index: 1;
 }
+.btn-geo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  color: var(--primary);
+  border: 1px dashed var(--primary);
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-geo:hover:not(:disabled) {
+  background: var(--primary-soft);
+}
+
+.btn-geo:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.geo-status {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  min-height: 18px;
+}
