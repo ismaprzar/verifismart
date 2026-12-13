@@ -3,83 +3,797 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VerifiSmart Naucalpan</title>
+  <title>VerifiSmart Naucalpan — Asistente Ciudadano</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="styles.css" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Cabecera fluida con soporte para notch */
+    .topbar {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: clamp(16px, 4vw, 26px) max(16px, env(safe-area-inset-left));
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .topbar h1 {
+      margin: 0 0 4px;
+      font-size: clamp(1.2rem, 3.5vw, 1.8rem);
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar p {
+      margin: 0;
+      font-size: clamp(0.85rem, 2.2vw, 1rem);
+      opacity: 0.92;
+    }
+
+    /* Contenedor principal responsive */
+    .layout {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: clamp(12px, 3vw, 24px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(14px, 2.5vw, 22px);
+    }
+
+    /* Tablet horizontal / Escritorio */
+    @media (min-width: 900px) {
+      .layout {
+        grid-template-columns: minmax(340px, 390px) minmax(0, 1fr);
+        align-items: start;
+      }
+
+      .form-sticky {
+        position: sticky;
+        top: 18px;
+        max-height: calc(100dvh - 36px);
+        overflow-y: auto;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: clamp(14px, 3vw, 22px);
+      box-shadow: var(--shadow);
+      border: 1px solid #e2e8f0;
+      min-width: 0;
+    }
+
+    .panel h2,
+    .panel h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: clamp(1rem, 2.4vw, 1.12rem);
+      color: var(--text);
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #1e293b;
+    }
+
+    /* Controles táctiles (>= 44px de alto, 16px evita zoom en iOS) */
+    select,
+    input[type="number"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select:focus,
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+
+    input[type="number"]:disabled {
+      background: #f8fafc;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Botón de geolocalización */
+    .btn-geo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 42px;
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      color: var(--primary);
+      border: 1px dashed var(--primary);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-geo:hover:not(:disabled) {
+      background: var(--primary-soft);
+    }
+
+    .btn-geo:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .geo-status {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    /* Checkbox táctil */
+    .checkbox-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s;
+    }
+
+    .checkbox-card:hover {
+      border-color: var(--border);
+    }
+
+    .checkbox-card input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .checkbox-card span {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    /* Coordenadas: 1 columna en móviles muy estrechos (< 380px), 2 en el resto */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 380px) {
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* Botones segmentados para Modalidad */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .segmented label {
+      margin: 0;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .segmented input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      background: #fff;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .segmented input[type="radio"]:focus-visible + span {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    }
+
+    .segmented input[type="radio"]:checked + span {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Slider de hora */
+    .hora-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .hora-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 28px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Columna derecha: resultados + mapa */
+    .results-stack {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(14px, 2.5vw, 20px);
+      min-width: 0;
+    }
+
+    .caja {
+      padding: 12px 14px;
+      margin: 10px 0 0;
+      border-radius: 8px;
+      border-left: 5px solid;
+      font-size: 0.92rem;
+      overflow-wrap: break-word;
+    }
+
+    /* Tarjeta de tiempo estimado */
+    .metric-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .espera-num {
+      font-size: clamp(1.85rem, 5.5vw, 2.45rem);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    /* Botón Google Maps */
+    .btn-maps {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 42px;
+      margin-top: 10px;
+      padding: 8px 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }
+
+    @media (min-width: 480px) {
+      .btn-maps {
+        width: auto;
+      }
+    }
+
+    .btn-maps:hover {
+      background: #dbeafe;
+    }
+
+    /* Tabla responsive con scroll horizontal suave */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      min-width: 500px;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+
+    td:first-child,
+    th:first-child {
+      white-space: normal;
+      min-width: 150px;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Mapa adaptable según viewport */
+    #mapa {
+      width: 100%;
+      height: clamp(280px, 48vh, 440px);
+      border-radius: 8px;
+      z-index: 1;
+    }
+  </style>
 </head>
 <body>
-  <main class="container">
-    <h1>Asistente Ciudadano de Verificación Vehicular — Naucalpan</h1>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>VerifiSmart Naucalpan</h1>
+      <p>Asistente ciudadano de verificación vehicular y tiempos de espera</p>
+    </div>
+  </header>
 
-    <form id="form-verifismart" class="panel">
+  <main class="layout">
+    <!-- FORMULARIO -->
+    <form id="form-verifismart" class="panel form-sticky" onsubmit="return false;">
+      <h2>Configura tu visita</h2>
+
       <div class="field">
-        <label for="digito">Último dígito de tu placa:</label>
+        <label for="digito">Último dígito de tu placa</label>
         <select id="digito">
-          <option value="5" selected>5</option>
-          <option value="6">6</option>
-          <option value="7">7</option>
-          <option value="8">8</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="9">9</option>
-          <option value="0">0</option>
+          <option value="5" selected>5 — Engomado Amarillo</option>
+          <option value="6">6 — Engomado Amarillo</option>
+          <option value="7">7 — Engomado Rosa</option>
+          <option value="8">8 — Engomado Rosa</option>
+          <option value="3">3 — Engomado Rojo</option>
+          <option value="4">4 — Engomado Rojo</option>
+          <option value="1">1 — Engomado Verde</option>
+          <option value="2">2 — Engomado Verde</option>
+          <option value="9">9 — Engomado Azul</option>
+          <option value="0">0 — Engomado Azul</option>
         </select>
       </div>
 
-      <div class="field checkbox-field">
-        <input id="cierre" type="checkbox" />
-        <label for="cierre">¿Estás en los últimos 10 días de tu bimestre?</label>
+      <div class="field">
+        <label class="checkbox-card" for="cierre">
+          <input id="cierre" type="checkbox" />
+          <span>¿Estás en los últimos 10 días de tu bimestre?</span>
+        </label>
       </div>
 
       <div class="field">
-        <label for="origen">Punto de partida:</label>
+        <label for="origen">Punto de partida</label>
         <select id="origen">
           <option value="referencia" selected>Centro de Naucalpan (referencia)</option>
           <option value="manual">Ingresar mis coordenadas</option>
         </select>
+        <button type="button" id="btn-ubicacion" class="btn-geo">
+          📍 Usar mi ubicación actual
+        </button>
+        <div id="geo-status" class="geo-status" aria-live="polite"></div>
       </div>
 
-      <div class="grid-2">
-        <div class="field">
-          <label for="lat">Latitud:</label>
+      <div class="field grid-2">
+        <div>
+          <label for="lat">Latitud</label>
           <input id="lat" type="number" step="any" value="19.4785" disabled />
         </div>
-        <div class="field">
-          <label for="lon">Longitud:</label>
+        <div>
+          <label for="lon">Longitud</label>
           <input id="lon" type="number" step="any" value="-99.2396" disabled />
         </div>
       </div>
 
       <div class="field">
-        <label>Modalidad:</label>
-        <div class="radio-group">
-          <label><input type="radio" name="modalidad" value="Con Cita" checked /> Con Cita</label>
-          <label><input type="radio" name="modalidad" value="Sin Cita" /> Sin Cita</label>
+        <label>Modalidad</label>
+        <div class="segmented">
+          <label>
+            <input type="radio" name="modalidad" value="Con Cita" checked />
+            <span>Con Cita</span>
+          </label>
+          <label>
+            <input type="radio" name="modalidad" value="Sin Cita" />
+            <span>Sin Cita</span>
+          </label>
         </div>
       </div>
 
       <div class="field">
-        <label for="hora">Hora de llegada: <strong id="hora-valor">13:00</strong></label>
+        <div class="hora-header">
+          <label for="hora" style="margin:0;">Hora de llegada</label>
+          <span id="hora-valor" class="hora-badge">13:00 hrs</span>
+        </div>
         <input id="hora" type="range" min="8" max="18" value="13" />
+        <div class="range-ticks">
+          <span>08:00</span>
+          <span>13:00</span>
+          <span>18:00</span>
+        </div>
       </div>
 
       <div class="field">
-        <label for="centro">Verificentro destino:</label>
+        <label for="centro">Verificentro destino</label>
         <select id="centro"></select>
       </div>
     </form>
 
-    <section id="resultados" class="panel"></section>
+    <!-- RESULTADOS Y MAPA -->
+    <div class="results-stack">
+      <section id="resultados" class="panel" aria-live="polite"></section>
 
-    <section class="panel">
-      <h3>Ubicación de los verificentros</h3>
-      <div id="mapa"></div>
-    </section>
+      <section class="panel">
+        <h3>Ubicación de los verificentros</h3>
+        <div id="mapa"></div>
+      </section>
+    </div>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js"></script>
+  <script>
+    const CALENDARIO_PLACAS = {
+      "5": ["Amarillo", "Enero - Febrero / Julio - Agosto", 2],
+      "6": ["Amarillo", "Enero - Febrero / Julio - Agosto", 2],
+      "7": ["Rosa", "Febrero - Marzo / Agosto - Septiembre", 3],
+      "8": ["Rosa", "Febrero - Marzo / Agosto - Septiembre", 3],
+      "3": ["Rojo", "Marzo - Abril / Septiembre - Octubre", 4],
+      "4": ["Rojo", "Marzo - Abril / Septiembre - Octubre", 4],
+      "1": ["Verde", "Abril - Mayo / Octubre - Noviembre", 5],
+      "2": ["Verde", "Abril - Mayo / Octubre - Noviembre", 5],
+      "9": ["Azul", "Mayo - Junio / Noviembre - Diciembre", 6],
+      "0": ["Azul", "Mayo - Junio / Noviembre - Diciembre", 6],
+    };
+
+    const CENTROS_BASE = [
+      { Centro: "NA-950 / Alce Blanco", Zona: "Alce Blanco", Direccion: "Calle Nte Sur 53, Alce Blanco", lat: 19.4783545, lon: -99.2251387, Resenas: 3205 },
+      { Centro: "NA-951 Santa María Nativitas", Zona: "Santa María Nativitas", Direccion: "Av. Dr. Gustavo Baz 95, Sta. María Nativitas", lat: 19.485303, lon: -99.230228, Resenas: 3084 },
+      { Centro: "NA-954 Fiba Ambiental", Zona: "Santa Cruz Acatlán", Direccion: "Av. Jardines de San Mateo 7, Sta. Cruz Acatlán", lat: 19.4846725, lon: -99.2355766, Resenas: 1212 },
+      { Centro: "Grupo Ambiental Viva", Zona: "Santa Cruz Acatlán", Direccion: "Los Tarahumaras 1-A, Sta. Cruz Acatlán", lat: 19.4870187, lon: -99.2465799, Resenas: 1561 },
+      { Centro: "NA-948 Los Tarahumaras", Zona: "Santa Cruz Acatlán", Direccion: "Los Tarahumaras 18, Sta. Cruz Acatlán", lat: 19.4871689, lon: -99.2465827, Resenas: 1036 },
+      { Centro: "Na-815 Naucalpan Centro", Zona: "Naucalpan Centro", Direccion: "Calz. de los Remedios 36, Naucalpan Centro", lat: 19.4734082, lon: -99.2389166, Resenas: 663 },
+    ];
+
+    const RHO_MIN = 0.45, RHO_MAX = 0.90;
+    const minResenas = Math.min(...CENTROS_BASE.map((c) => c.Resenas));
+    const maxResenas = Math.max(...CENTROS_BASE.map((c) => c.Resenas));
+
+    const CENTROS = CENTROS_BASE.map((c) => ({
+      ...c,
+      Ocupacion_rho: Number(
+        (RHO_MIN + ((RHO_MAX - RHO_MIN) * (c.Resenas - minResenas)) / (maxResenas - minResenas)).toFixed(2)
+      ),
+    }));
+
+    const REF_LAT = 19.4785, REF_LON = -99.2396;
+    const FACTOR_CIRCUITO = 1.3;
+    const TILES_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+    const TILES_ATTR = "Tiles &copy; Esri";
+
+    function distanciaKm(lat1, lon1, lat2, lon2) {
+      const R = 6371.0;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const p1 = toRad(lat1), p2 = toRad(lat2);
+      const dphi = p2 - p1;
+      const dlam = toRad(lon2 - lon1);
+      const a = Math.sin(dphi / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dlam / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    function estimarEsperaMin(rho, mod, hora, cierre) {
+      const base = mod === "Con Cita" ? 18.0 : 52.0;
+      const t = hora - 8;
+      const factorHorario = 1.0 + 0.35 * ((t * (11 - t)) / 30.25);
+      const factorCierre = cierre ? 1.45 : 1.0;
+      return Number((base * (0.6 + rho) * factorHorario * factorCierre).toFixed(1));
+    }
+
+    function caja(contenido, fondo, borde) {
+      return `<div class="caja" style="background:${fondo};border-left-color:${borde}">${contenido}</div>`;
+    }
+
+    const elDigito = document.getElementById("digito");
+    const elCierre = document.getElementById("cierre");
+    const elOrigen = document.getElementById("origen");
+    const elBtnUbicacion = document.getElementById("btn-ubicacion");
+    const elGeoStatus = document.getElementById("geo-status");
+    const elLat = document.getElementById("lat");
+    const elLon = document.getElementById("lon");
+    const elHora = document.getElementById("hora");
+    const elHoraValor = document.getElementById("hora-valor");
+    const elCentro = document.getElementById("centro");
+    const elResultados = document.getElementById("resultados");
+
+    CENTROS.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c.Centro;
+      opt.textContent = c.Centro;
+      elCentro.appendChild(opt);
+    });
+
+    const mapa = L.map("mapa").setView([REF_LAT, REF_LON], 14);
+    L.tileLayer(TILES_URL, { attribution: TILES_ATTR }).addTo(mapa);
+    const capaMarcadores = L.layerGroup().addTo(mapa);
+
+    function obtenerModalidad() {
+      return document.querySelector('input[name="modalidad"]:checked').value;
+    }
+
+    function actualizar() {
+      const manual = elOrigen.value === "manual";
+      elLat.disabled = !manual;
+      elLon.disabled = !manual;
+      elHoraValor.textContent = `${String(elHora.value).padStart(2, "0")}:00 hrs`;
+
+      const latU = manual ? parseFloat(elLat.value) || REF_LAT : REF_LAT;
+      const lonU = manual ? parseFloat(elLon.value) || REF_LON : REF_LON;
+      const mod = obtenerModalidad();
+      const hora = parseInt(elHora.value, 10);
+      const cierre = elCierre.checked;
+
+      const centrosCalc = CENTROS.map((c) => ({
+        ...c,
+        Distancia_km: Number((distanciaKm(latU, lonU, c.lat, c.lon) * FACTOR_CIRCUITO).toFixed(1)),
+        Mapa: `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lon}`,
+      }));
+
+      const [color, periodo] = CALENDARIO_PLACAS[elDigito.value];
+      const fila = centrosCalc.find((c) => c.Centro === elCentro.value) || centrosCalc[0];
+      const espera = estimarEsperaMin(fila.Ocupacion_rho, mod, hora, cierre);
+      const saturado = espera > 45.0;
+
+      let html = `
+        <h3>1. Periodo según tu placa</h3>
+        ${caja(`<b>Engomado ${color} (terminación ${elDigito.value}):</b> tu periodo oficial es <b>${periodo}</b>.`, "#e8f1fb", "#2b7de9")}
+      `;
+
+      if (cierre) {
+        html += caja(
+          "Alerta de cierre de plazo (k ≥ 2.0): la afluencia sube más de 30 % sobre la capacidad promedio; se esperan filas prolongadas.",
+          "#fff6db",
+          "#e0a800"
+        );
+      }
+
+      html += `
+        <h3 style="margin-top:18px;">2. Tu visita</h3>
+        <p style="margin:0;">
+          📍 <b>${fila.Centro}</b> — ${fila.Direccion}<br>
+          <span style="color:#475569;">A ~${fila.Distancia_km} km de tu punto de partida</span>
+        </p>
+        <a class="btn-maps" href="${fila.Mapa}" target="_blank" rel="noopener">Abrir en Google Maps ↗</a>
+
+        <h3 style="margin-top:18px;">3. Tiempo de espera promedio estimado</h3>
+        <div class="metric-box">
+          <div>
+            <div class="espera-num">${espera} min</div>
+            <div style="font-size:0.88rem;color:#475569;">${fila.Centro} · ${mod}</div>
+          </div>
+          <span class="status-pill" style="background:${saturado ? "#fdecea" : "#e6f4ea"};color:${saturado ? "#c62828" : "#2e7d32"};">
+            ${saturado ? "Saturación alta (> 45 min)" : "Flujo fluido"}
+          </span>
+        </div>
+      `;
+
+      if (saturado) {
+        html += caja("El tiempo de espera supera los 45 minutos. Alternativas cercanas con menor saturación:", "#fdecea", "#c62828");
+        const mejores = centrosCalc
+          .filter((c) => c.Centro !== fila.Centro)
+          .map((c) => {
+            const espAlt = estimarEsperaMin(c.Ocupacion_rho, mod, hora, cierre);
+            return { ...c, Espera_Estimada_min: espAlt, Ahorro_min: Number((espera - espAlt).toFixed(1)) };
+          })
+          .filter((c) => c.Espera_Estimada_min < espera)
+          .sort((a, b) => a.Espera_Estimada_min - b.Espera_Estimada_min || a.Distancia_km - b.Distancia_km)
+          .slice(0, 3);
+
+        if (mejores.length === 0) {
+          html += "<p>Ningún otro centro del catálogo tiene menor espera en este horario.</p>";
+        } else {
+          html += `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Centro</th>
+                    <th>Zona</th>
+                    <th>Distancia</th>
+                    <th>Espera</th>
+                    <th>Ahorro</th>
+                    <th>Mapa</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${mejores.map((m) => `
+                    <tr>
+                      <td><b>${m.Centro}</b></td>
+                      <td>${m.Zona}</td>
+                      <td>${m.Distancia_km} km</td>
+                      <td>${m.Espera_Estimada_min} min</td>
+                      <td style="color:#2e7d32;font-weight:600;">-${m.Ahorro_min} min</td>
+                      <td><a href="${m.Mapa}" target="_blank" rel="noopener">Abrir</a></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+      } else {
+        html += caja("El centro seleccionado presenta condiciones óptimas de atención en ese horario.", "#e6f4ea", "#2e7d32");
+      }
+
+      elResultados.innerHTML = html;
+
+      capaMarcadores.clearLayers();
+      const bounds = [[latU, lonU]];
+      L.circleMarker([latU, lonU], { radius: 8, color: "#c62828", fillColor: "#e53935", fillOpacity: 0.9 })
+        .bindTooltip("Tu punto de partida")
+        .addTo(capaMarcadores);
+
+      centrosCalc.forEach((c) => {
+        bounds.push([c.lat, c.lon]);
+        L.marker([c.lat, c.lon])
+          .bindTooltip(`${c.Centro} — ${c.Distancia_km} km`)
+          .bindPopup(`<b>${c.Centro}</b><br>${c.Direccion}`)
+          .addTo(capaMarcadores);
+      });
+      mapa.fitBounds(bounds, { padding: [24, 24] });
+    }
+
+    elBtnUbicacion.addEventListener("click", () => {
+      if (!("geolocation" in navigator)) {
+        elGeoStatus.textContent = "Tu navegador no soporta geolocalización.";
+        return;
+      }
+
+      elBtnUbicacion.disabled = true;
+      elGeoStatus.textContent = "Obteniendo tu ubicación...";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const latActual = Number(pos.coords.latitude.toFixed(6));
+          const lonActual = Number(pos.coords.longitude.toFixed(6));
+
+          elOrigen.value = "manual";
+          elLat.disabled = false;
+          elLon.disabled = false;
+          elLat.value = latActual;
+          elLon.value = lonActual;
+
+          elGeoStatus.textContent = `Ubicación detectada (${latActual}, ${lonActual}). Puedes ajustarla si lo deseas.`;
+          elBtnUbicacion.disabled = false;
+          actualizar();
+        },
+        (err) => {
+          const mensajes = {
+            1: "Permiso de ubicación denegado. Puedes escribir tus coordenadas manualmente.",
+            2: "No se pudo determinar tu ubicación en este momento.",
+            3: "Se agotó el tiempo para obtener tu ubicación.",
+          };
+          elGeoStatus.textContent = mensajes[err.code] || "Error al obtener la ubicación.";
+          elBtnUbicacion.disabled = false;
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    });
+
+    document.querySelectorAll("#form-verifismart input, #form-verifismart select").forEach((el) => {
+      el.addEventListener("input", actualizar);
+      el.addEventListener("change", actualizar);
+    });
+
+    window.addEventListener("resize", () => mapa.invalidateSize());
+
+    actualizar();
+  </script>
 </body>
 </html>
