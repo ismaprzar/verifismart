@@ -192,3 +192,42 @@ document.querySelectorAll("#form-verifismart input, #form-verifismart select").f
 });
 
 actualizar();
+const elBtnUbicacion = document.getElementById("btn-ubicacion");
+const elGeoStatus = document.getElementById("geo-status");
+
+elBtnUbicacion.addEventListener("click", () => {
+  if (!("geolocation" in navigator)) {
+    elGeoStatus.textContent = "Tu navegador no soporta geolocalización.";
+    return;
+  }
+
+  elBtnUbicacion.disabled = true;
+  elGeoStatus.textContent = "Obteniendo tu ubicación...";
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const latActual = Number(pos.coords.latitude.toFixed(6));
+      const lonActual = Number(pos.coords.longitude.toFixed(6));
+
+      elOrigen.value = "manual";
+      elLat.disabled = false;
+      elLon.disabled = false;
+      elLat.value = latActual;
+      elLon.value = lonActual;
+
+      elGeoStatus.textContent = `Ubicación detectada (${latActual}, ${lonActual}). Puedes ajustarla si lo deseas.`;
+      elBtnUbicacion.disabled = false;
+      actualizar();
+    },
+    (err) => {
+      const mensajes = {
+        1: "Permiso de ubicación denegado. Puedes escribir tus coordenadas manualmente.",
+        2: "No se pudo determinar tu ubicación en este momento.",
+        3: "Se agotó el tiempo para obtener tu ubicación.",
+      };
+      elGeoStatus.textContent = mensajes[err.code] || "Error al obtener la ubicación.";
+      elBtnUbicacion.disabled = false;
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+  );
+});
